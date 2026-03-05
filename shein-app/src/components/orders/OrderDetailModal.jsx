@@ -49,7 +49,9 @@ export default function OrderDetailModal({ isOpen, onClose, order }) {
           .profit-positive { color: #16a34a; }
           .profit-negative { color: #dc2626; }
           .footer { text-align: center; margin-top: 16px; font-size: 10px; color: #999; }
-          @media print { body { padding: 0; } }
+          .page-break { page-break-after: always; break-after: page; margin-bottom: 40px; }
+          .page-break:last-child { page-break-after: avoid; break-after: avoid; margin-bottom: 0; }
+          @media print { body { padding: 0; } .page-break { margin-bottom: 0; } }
         </style>
       </head>
       <body>
@@ -93,6 +95,8 @@ export default function OrderDetailModal({ isOpen, onClose, order }) {
           .profit-positive { color: #16a34a; }
           .profit-negative { color: #dc2626; }
           .footer { text-align: center; margin-top: 16px; font-size: 10px; color: #999; }
+          .page-break { page-break-after: always; break-after: page; margin-bottom: 40px; }
+          .page-break:last-child { page-break-after: avoid; break-after: avoid; margin-bottom: 0; }
         </style>
       </head>
       <body>
@@ -231,73 +235,64 @@ export default function OrderDetailModal({ isOpen, onClose, order }) {
           )}
         </div>
 
-        {/* Hidden printable receipt */}
+        {/* Hidden printable receipts — one per customer */}
         <div className="hidden">
           <div ref={receiptRef}>
-            <div className="receipt">
-              <div className="header">
-                <h1>SHEIN ORDER RECEIPT</h1>
-                <p>{format(new Date(order.created_at), 'MMMM d, yyyy · h:mm a')}</p>
-                <p>Status: {order.status.charAt(0).toUpperCase() + order.status.slice(1)}</p>
-              </div>
-
-              <div className="section">
-                <div className="info-row">
-                  <span className="label">Cost:</span>
-                  <span className="value">{formatIQD(usdToIqd(costUsd))} IQD ({formatUSD(costUsd)})</span>
-                </div>
-                {shippingUsd > 0 && (
-                  <div className="info-row">
-                    <span className="label">Shipping:</span>
-                    <span className="value">{formatIQD(usdToIqd(shippingUsd))} IQD ({formatUSD(shippingUsd)})</span>
-                  </div>
-                )}
-                {order.notes && (
-                  <div className="info-row">
-                    <span className="label">Notes:</span>
-                    <span className="value">{order.notes}</span>
-                  </div>
-                )}
-              </div>
-
-              <div className="section">
-                <div className="section-title">Customers ({orderCustomers.length})</div>
-                {orderCustomers.map((oc) => {
-                  const customer = oc.customers;
-                  return (
-                    <div key={oc.id} className="customer-item">
-                      <div className="customer-name">{customer?.name || 'Unknown'}</div>
-                      {customer?.phone && <div className="customer-phone">{customer.phone}</div>}
-                      {customer?.address && <div className="customer-phone">{customer.address}</div>}
-                      <div className="customer-price">
-                        {formatUSD(oc.sell_price_usd)} · {formatIQD(usdToIqd(oc.sell_price_usd))} IQD
-                      </div>
-                      {oc.notes && <div className="customer-phone">Note: {oc.notes}</div>}
+            {orderCustomers.length > 0 ? orderCustomers.map((oc, idx) => {
+              const customer = oc.customers;
+              const sellUsd = Number(oc.sell_price_usd || 0);
+              return (
+                <div key={oc.id} className={idx < orderCustomers.length - 1 ? 'page-break' : ''}>
+                  <div className="receipt">
+                    <div className="header">
+                      <h1>SHEIN ORDER RECEIPT</h1>
+                      <p>{format(new Date(order.created_at), 'MMMM d, yyyy · h:mm a')}</p>
+                      <p>Customer {idx + 1} of {orderCustomers.length}</p>
                     </div>
-                  );
-                })}
-              </div>
 
-              <div className="total-section">
-                <div className="total-row">
-                  <span>Total Sell:</span>
-                  <span>{formatUSD(totalSellUsd)} · {formatIQD(usdToIqd(totalSellUsd))} IQD</span>
-                </div>
-                <div className="total-row">
-                  <span>Total Cost:</span>
-                  <span>{formatUSD(costUsd + shippingUsd)} · {formatIQD(usdToIqd(costUsd + shippingUsd))} IQD</span>
-                </div>
-                <div className={`total-row grand ${profit >= 0 ? 'profit-positive' : 'profit-negative'}`}>
-                  <span>Profit:</span>
-                  <span>{formatUSD(profit)} · {formatIQD(usdToIqd(profit))} IQD</span>
-                </div>
-              </div>
+                    <div className="section">
+                      <div className="section-title">Customer</div>
+                      <div className="customer-item">
+                        <div className="customer-name">{customer?.name || 'Unknown'}</div>
+                        {customer?.phone && <div className="customer-phone">{customer.phone}</div>}
+                        {customer?.address && <div className="customer-phone">{customer.address}</div>}
+                        {oc.notes && <div className="customer-phone">Note: {oc.notes}</div>}
+                      </div>
+                    </div>
 
-              <div className="footer">
-                <p>Shein Order Manager</p>
-                <p>Generated on {format(new Date(), 'MMMM d, yyyy')}</p>
+                    <div className="total-section">
+                      <div className="total-row grand">
+                        <span>Amount Due:</span>
+                        <span>{formatUSD(sellUsd)}</span>
+                      </div>
+                      <div className="total-row">
+                        <span></span>
+                        <span>{formatIQD(usdToIqd(sellUsd))} IQD</span>
+                      </div>
+                    </div>
+
+                    <div className="footer">
+                      <p>Shein Order Manager</p>
+                      <p>Generated on {format(new Date(), 'MMMM d, yyyy')}</p>
+                    </div>
+                  </div>
+                </div>
+              );
+            }) : (
+              <div className="receipt">
+                <div className="header">
+                  <h1>SHEIN ORDER RECEIPT</h1>
+                  <p>{format(new Date(order.created_at), 'MMMM d, yyyy · h:mm a')}</p>
+                </div>
+                <div className="section">
+                  <p style={{ textAlign: 'center', padding: '20px 0', color: '#999' }}>No customers assigned.</p>
+                </div>
+                <div className="footer">
+                  <p>Shein Order Manager</p>
+                  <p>Generated on {format(new Date(), 'MMMM d, yyyy')}</p>
+                </div>
               </div>
-            </div>
+            )}
           </div>
         </div>
 

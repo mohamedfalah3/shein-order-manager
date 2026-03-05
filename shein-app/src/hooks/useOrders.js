@@ -76,6 +76,7 @@ export function useOrders() {
         notes: orderData.notes || null,
         cost_price_usd: Number(orderData.cost_price_usd),
         sell_price_usd: Number(orderData.sell_price_usd) || 0,
+        shipping_fee_usd: Number(orderData.shipping_fee_usd) || 0,
         status: 'pending',
       }).select().single();
 
